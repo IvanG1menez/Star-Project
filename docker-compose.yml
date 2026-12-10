@@ -1,0 +1,33 @@
+services:
+  web:
+    build: .
+    container_name: star_reservas_web
+    ports:
+      - "${WEB_PORT:-8001}:8000"
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - .:/app
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+
+  # Opcional: Postgres local si querés probar PostgreSQL offline sin Supabase.
+  # Uso: docker compose --profile local-postgres up
+  postgres:
+    image: postgres:16-alpine
+    container_name: star_reservas_db
+    profiles:
+      - local-postgres
+    environment:
+      POSTGRES_DB: star_reservas
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
