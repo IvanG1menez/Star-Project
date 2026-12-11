@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Notificaciones y Bot Demo — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Notificaciones (Resend / Twilio) y Bot WhatsApp</h1>
+    <div class="text-muted small">Centro de monitoreo y simulador en vivo para presentar la demo en el local.</div>
+  </div>
+  <a href="{% url 'dashboard:admin_overview' %}" class="btn btn-outline-secondary btn-sm">Volver al resumen</a>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-1">
+          <i class="bi bi-whatsapp text-success me-1"></i>Simulador del Bot WhatsApp
+        </h2>
+        <p class="small text-muted mb-3">
+          Muestra cómo responde automáticamente Twilio cuando un cliente escribe al número del local (webhook <code>POST /webhooks/twilio/whatsapp/</code>).
+        </p>
+
+        <form method="post" class="mb-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="simulate_bot">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Teléfono simulado del cliente</label>
+            <input type="text" name="sender" class="form-control form-control-sm" value="+54 9 11 5555-9876">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Mensaje que escribe el cliente</label>
+            <input type="text" name="message" class="form-control form-control-sm" value="{{ sim_incoming|default:'Hola! Quiero reservar una cancha de pádel para hoy' }}">
+          </div>
+          <button type="submit" class="btn btn-success btn-sm w-100">
+            <i class="bi bi-send me-1"></i>Simular mensaje entrante
+          </button>
+        </form>
+
+        {% if sim_reply %}
+          <div class="whatsapp-sim-box">
+            <div class="wa-bubble-in small mb-2 shadow-sm">
+              <div class="fw-semibold text-muted" style="font-size: 0.72rem;">Cliente</div>
+              {{ sim_incoming }}
+            </div>
+            <div class="wa-bubble-out small shadow-sm">
+              <div class="fw-semibold text-success mb-1" style="font-size: 0.72rem;">Bot {{ venue.name }}</div>
+              {{ sim_reply }}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Historial de envíos (últimos 50)</h2>
+        <span class="small text-muted">Si faltan API keys en <code>.env</code>, se registran como <strong>Simulado</strong></span>
+      </div>
+      <div class="table-responsive" style="max-height: 520px;">
+        <table class="table table-hover align-middle mb-0 small">
+          <thead class="table-light">
+            <tr>
+              <th>Fecha</th>
+              <th>Canal</th>
+              <th>Destinatario</th>
+              <th>Estado</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="text-nowrap">{{ log.created_at|date:"d/m H:i" }}</td>
+                <td>
+                  {% if log.channel == "WHATSAPP" %}
+                    <span class="badge text-bg-success"><i class="bi bi-whatsapp me-1"></i>WhatsApp</span>
+                  {% else %}
+                    <span class="badge text-bg-primary"><i class="bi bi-envelope me-1"></i>Resend</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="fw-semibold">{{ log.recipient }}</div>
+                  <div class="text-muted">{{ log.get_event_type_display }}</div>
+                </td>
+                <td>
+                  <span class="badge {% if log.status == 'SENT' %}text-bg-success{% elif log.status == 'SIMULATED' %}text-bg-info{% else %}text-bg-danger{% endif %}">
+                    {{ log.get_status_display }}
+                  </span>
+                </td>
+                <td>
+                  <details>
+                    <summary class="text-primary" style="cursor:pointer;">Ver mensaje</summary>
+                    <pre class="bg-light p-2 rounded mt-1 mb-0" style="white-space: pre-wrap; font-size: 0.75rem;">{{ log.body }}</pre>
+                  </details>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">Todavía no se dispararon notificaciones. Hacé una reserva de prueba para verlas acá.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

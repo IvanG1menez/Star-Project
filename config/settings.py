@@ -1,5 +1,7 @@
 from pathlib import Path
 import os
+import sys
+from urllib.parse import quote
 
 import dj_database_url
 from dotenv import load_dotenv
@@ -75,19 +77,36 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 # Database: Supabase / PostgreSQL si existe DATABASE_URL, sino SQLite local (db.sqlite3)
-DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
-if DATABASE_URL:
-    needs_ssl = (
-        "supabase." in DATABASE_URL and "sslmode=" not in DATABASE_URL
-    )
-    DATABASES = {
-        "default": dj_database_url.parse(
-            DATABASE_URL,
+def _parse_database_url(raw_url: str) -> dict:
+    needs_ssl = "supabase." in raw_url and "sslmode=" not in raw_url
+    try:
+        return dj_database_url.parse(
+            raw_url,
             conn_max_age=600,
             conn_health_checks=True,
             ssl_require=needs_ssl,
         )
-    }
+    except dj_database_url.ParseError:
+        # Si la contraseña tiene caracteres especiales sin codificar, la codificamos de forma segura
+        if "://" in raw_url and "@" in raw_url:
+            scheme, rest = raw_url.split("://", 1)
+            creds, host_part = rest.rsplit("@", 1)
+            if ":" in creds:
+                user, password = creds.split(":", 1)
+                safe_url = f"{scheme}://{user}:{quote(password, safe='')}@{host_part}"
+                return dj_database_url.parse(
+                    safe_url,
+                    conn_max_age=600,
+                    conn_health_checks=True,
+                    ssl_require=needs_ssl,
+                )
+        raise
+
+
+RUNNING_TESTS = "test" in sys.argv
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+if DATABASE_URL and not RUNNING_TESTS:
+    DATABASES = {"default": _parse_database_url(DATABASE_URL)}
     # Compatibilidad con Transaction Pooler de Supabase (puerto 6543)
     if ":6543" in DATABASE_URL:
         DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
@@ -95,7 +114,7 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": ":memory:" if RUNNING_TESTS else BASE_DIR / "db.sqlite3",
         }
     }
 

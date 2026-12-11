@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Reservas de Canchas{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'bookings:home' %}">
+        <i class="bi bi-calendar2-check-fill text-info"></i>
+        <span>{% block brand_name %}Reservas Deportivas{% endblock %}</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'bookings:home' %}">
+              <i class="bi bi-house-door me-1"></i>Reservar
+            </a>
+          </li>
+          {% if user.is_authenticated and user.is_operator_or_above %}
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'dashboard:agenda' %}">
+                <i class="bi bi-grid-3x3-gap me-1"></i>Agenda
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'dashboard:bookings_list' %}">
+                <i class="bi bi-list-check me-1"></i>Reservas
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'dashboard:blocks_list' %}">
+                <i class="bi bi-slash-circle me-1"></i>Bloqueos
+              </a>
+            </li>
+          {% endif %}
+          {% if user.is_authenticated and user.is_venue_admin %}
+            <li class="nav-item dropdown">
+              <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                <i class="bi bi-sliders me-1"></i>Administración
+              </a>
+              <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="{% url 'dashboard:admin_overview' %}"><i class="bi bi-bar-chart me-2"></i>Resumen y Métricas</a></li>
+                <li><a class="dropdown-item" href="{% url 'dashboard:sports_manage' %}"><i class="bi bi-trophy me-2"></i>Deportes</a></li>
+                <li><a class="dropdown-item" href="{% url 'dashboard:courts_manage' %}"><i class="bi bi-grid me-2"></i>Canchas</a></li>
+                <li><a class="dropdown-item" href="{% url 'dashboard:venue_settings' %}"><i class="bi bi-building-gear me-2"></i>Complejo y Horarios</a></li>
+                <li><a class="dropdown-item" href="{% url 'dashboard:operators_manage' %}"><i class="bi bi-people me-2"></i>Operadores</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="{% url 'dashboard:notifications_center' %}"><i class="bi bi-whatsapp me-2 text-success"></i>Notificaciones y Bot Demo</a></li>
+                {% if user.is_superuser %}
+                  <li><a class="dropdown-item" href="/django-admin/"><i class="bi bi-shield-lock me-2"></i>Soporte (Django Admin)</a></li>
+                {% endif %}
+              </ul>
+            </li>
+          {% endif %}
+        </ul>
+
+        <div class="d-flex align-items-center gap-2">
+          {% if user.is_authenticated %}
+            <span class="badge text-bg-secondary">
+              <i class="bi bi-person-badge me-1"></i>{{ user.first_name|default:user.username }} · {{ user.get_role_display }}
+            </span>
+            <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-light btn-sm">Salir</button>
+            </form>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-sm">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Acceso Personal
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 flex-grow-1">
+    {% if messages %}
+      <div class="mb-3">
+        {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="bg-white border-top py-3 mt-auto">
+    <div class="container text-center text-muted small">
+      Sistema de Gestión de Reservas Deportivas · Demo interactiva
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Administración — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Panel de Administración</h1>
+    <div class="text-muted small">Métricas y configuración estandarizada de {{ venue.name }}.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'dashboard:sports_manage' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-trophy me-1"></i>Deportes</a>
+    <a href="{% url 'dashboard:courts_manage' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-grid me-1"></i>Canchas</a>
+    <a href="{% url 'dashboard:venue_settings' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-building-gear me-1"></i>Horarios y Bot</a>
+    <a href="{% url 'dashboard:operators_manage' %}" class="btn btn-outline-dark btn-sm"><i class="bi bi-people me-1"></i>Operadores</a>
+    <a href="{% url 'dashboard:notifications_center' %}" class="btn btn-success btn-sm"><i class="bi bi-whatsapp me-1"></i>Notificaciones y Bot Demo</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body">
+        <div class="small text-muted">Reservas hoy</div>
+        <div class="display-6 fw-bold">{{ metrics.today_count }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body">
+        <div class="small text-muted">Próximos 7 días</div>
+        <div class="display-6 fw-bold text-primary">{{ metrics.next_7_count }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body">
+        <div class="small text-muted">Facturación estimada (mes)</div>
+        <div class="h2 fw-bold text-success mb-0 mt-1">{{ venue.currency_symbol }}{{ metrics.month_revenue|floatformat:0 }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body">
+        <div class="small text-muted">Cancelaciones (mes)</div>
+        <div class="display-6 fw-bold text-danger">{{ metrics.month_cancelled }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="card-header bg-white py-3">
+    <h2 class="h6 fw-bold mb-0">Resumen del mes por deporte</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Deporte</th>
+          <th>Duración del turno</th>
+          <th>Canchas activas</th>
+          <th>Reservas del mes</th>
+          <th>Facturación estimada</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sport_stats %}
+          <tr>
+            <td class="fw-semibold">{{ s.name }}</td>
+            <td>{{ s.slot_duration_minutes }} min</td>
+            <td>{{ s.courts_count }}</td>
+            <td>{{ s.month_bookings }}</td>
+            <td class="fw-semibold text-success">{{ venue.currency_symbol }}{{ s.month_revenue|default:0|floatformat:0 }}</td>
+            <td>
+              {% if s.is_active %}
+                <span class="badge text-bg-success">Activo</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Inactivo</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

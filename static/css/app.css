@@ -1,0 +1,75 @@
+:root {
+  --brand-primary: #0f766e;
+  --brand-primary-dark: #115e59;
+  --brand-bg: #f8fafc;
+}
+
+body {
+  background-color: var(--brand-bg);
+  color: #1e293b;
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.btn-brand {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+.btn-brand:hover,
+.btn-brand:focus {
+  background-color: var(--brand-primary-dark);
+  border-color: var(--brand-primary-dark);
+  color: #fff;
+}
+
+.sport-card {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border: 1px solid #e2e8f0;
+}
+
+.sport-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.08);
+}
+
+.slot-btn {
+  min-width: 110px;
+  font-weight: 600;
+}
+
+.agenda-table th {
+  white-space: nowrap;
+  background-color: #f1f5f9;
+}
+
+.agenda-cell {
+  min-width: 170px;
+  vertical-align: middle;
+}
+
+.whatsapp-sim-box {
+  background-color: #e5ddd5;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.wa-bubble-in {
+  background: #dcf8c6;
+  border-radius: 10px 10px 0 10px;
+  padding: 10px 14px;
+  max-width: 80%;
+  margin-left: auto;
+}
+
+.wa-bubble-out {
+  background: #ffffff;
+  border-radius: 10px 10px 10px 0;
+  padding: 10px 14px;
+  max-width: 85%;
+  white-space: pre-line;
+}

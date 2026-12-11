@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Canchas — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Canchas y Tarifas</h1>
+  <a href="{% url 'dashboard:admin_overview' %}" class="btn btn-outline-secondary btn-sm">Volver al resumen</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Agregar cancha</h2>
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Deporte</label>
+            {{ form.sport }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Nombre</label>
+            {{ form.name }}
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label fw-semibold small">Precio por turno ({{ venue.currency_symbol }})</label>
+              {{ form.price }}
+            </div>
+            <div class="col-5">
+              <label class="form-label small">Orden</label>
+              {{ form.display_order }}
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small">Superficie / Tipo</label>
+            {{ form.surface }}
+          </div>
+          <div class="d-flex gap-3 mb-3">
+            <div class="form-check">{{ form.is_indoor }} <label class="form-check-label small">Techada</label></div>
+            <div class="form-check">{{ form.has_lighting }} <label class="form-check-label small">Iluminación</label></div>
+            <div class="form-check">{{ form.is_active }} <label class="form-check-label small">Activa</label></div>
+          </div>
+          <button type="submit" class="btn btn-brand w-100">Guardar cancha</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Cancha</th>
+              <th>Deporte</th>
+              <th>Precio</th>
+              <th>Estado</th>
+              <th class="text-end">Ajuste rápido</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in courts %}
+              <tr>
+                <td>
+                  <strong>{{ c.name }}</strong>
+                  {% if c.is_indoor %}<span class="badge text-bg-light border ms-1">Techada</span>{% endif %}
+                </td>
+                <td>{{ c.sport.name }}</td>
+                <td class="fw-semibold">{{ venue.currency_symbol }}{{ c.price|floatformat:0 }}</td>
+                <td>
+                  {% if c.is_active %}
+                    <span class="badge text-bg-success">Activa</span>
+                  {% else %}
+                    <span class="badge text-bg-secondary">Inactiva</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post" class="d-inline-flex align-items-center gap-1">
+                    {% csrf_token %}
+                    <input type="hidden" name="court_id" value="{{ c.id }}">
+                    <input type="hidden" name="sport" value="{{ c.sport_id }}">
+                    <input type="hidden" name="name" value="{{ c.name }}">
+                    <input type="hidden" name="surface" value="{{ c.surface }}">
+                    <input type="hidden" name="display_order" value="{{ c.display_order }}">
+                    {% if c.is_indoor %}<input type="hidden" name="is_indoor" value="on">{% endif %}
+                    {% if c.has_lighting %}<input type="hidden" name="has_lighting" value="on">{% endif %}
+                    <input type="number" name="price" value="{{ c.price|floatformat:0 }}" min="0" step="500" class="form-control form-control-sm" style="width: 100px;">
+                    <input type="checkbox" name="is_active" class="form-check-input" {% if c.is_active %}checked{% endif %} title="Activa">
+                    <button type="submit" class="btn btn-outline-dark btn-sm">Guardar</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Confirmar Reserva — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <span class="badge text-bg-success mb-2">Resumen del turno</span>
+        <h2 class="h4 fw-bold mb-3">{{ court.name }}</h2>
+        <ul class="list-group list-group-flush mb-3">
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Deporte</span>
+            <strong>{{ sport.name }} ({{ sport.slot_duration_minutes }} min)</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Fecha</span>
+            <strong>{{ booking_date|date:"l d/m/Y" }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Horario</span>
+            <strong>{{ start_time|time:"H:i" }} a {{ end_time|time:"H:i" }} hs</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Valor a abonar en el local</span>
+            <strong class="text-success fs-5">{{ venue.currency_symbol }}{{ court.price|floatformat:0 }}</strong>
+          </li>
+        </ul>
+        <div class="small text-muted">
+          <i class="bi bi-info-circle me-1"></i>
+          Tu turno se confirma de inmediato sin necesidad de crear cuenta. Podés cancelar online hasta {{ venue.min_cancel_hours }} hs antes.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">Completá tus datos mínimos</h1>
+        <p class="text-muted small mb-4">Sin registro ni contraseñas. Solo para identificar tu turno y enviarte el comprobante.</p>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="court" value="{{ court.id }}">
+          <input type="hidden" name="date" value="{{ booking_date|date:'Y-m-d' }}">
+          <input type="hidden" name="time" value="{{ start_time|time:'H:i' }}">
+
+          <div class="mb-3">
+            <label for="{{ form.customer_name.id_for_label }}" class="form-label fw-semibold">{{ form.customer_name.label }} *</label>
+            {{ form.customer_name }}
+            {% if form.customer_name.errors %}
+              <div class="text-danger small mt-1">{{ form.customer_name.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.customer_phone.id_for_label }}" class="form-label fw-semibold">{{ form.customer_phone.label }} *</label>
+            {{ form.customer_phone }}
+            <div class="form-text">{{ form.customer_phone.help_text }}</div>
+            {% if form.customer_phone.errors %}
+              <div class="text-danger small mt-1">{{ form.customer_phone.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.customer_email.id_for_label }}" class="form-label fw-semibold">{{ form.customer_email.label }}</label>
+            {{ form.customer_email }}
+            <div class="form-text">{{ form.customer_email.help_text }}</div>
+            {% if form.customer_email.errors %}
+              <div class="text-danger small mt-1">{{ form.customer_email.errors.0 }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.notes.id_for_label }}" class="form-label">{{ form.notes.label }}</label>
+            {{ form.notes }}
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{% url 'bookings:sport_schedule' sport.slug %}?date={{ booking_date|date:'Y-m-d' }}" class="btn btn-outline-secondary">
+              Volver
+            </a>
+            <button type="submit" class="btn btn-brand btn-lg flex-grow-1">
+              <i class="bi bi-check-circle-fill me-1"></i>Confirmar reserva ahora
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

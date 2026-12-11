@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Complejo y Horarios — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Configuración del Complejo</h1>
+  <a href="{% url 'dashboard:admin_overview' %}" class="btn btn-outline-secondary btn-sm">Volver al resumen</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Datos generales y mensaje del Bot</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="venue">
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-brand">Guardar configuración</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Horarios de atención por día</h2>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="hours">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle">
+              <thead>
+                <tr>
+                  <th>Día</th>
+                  <th>Apertura</th>
+                  <th>Cierre</th>
+                  <th class="text-center">Cerrado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for oh in hours_list %}
+                  <tr>
+                    <td class="fw-semibold">{{ oh.get_day_of_week_display }}</td>
+                    <td><input type="time" name="open_{{ oh.day_of_week }}" value="{{ oh.open_time|time:'H:i' }}" class="form-control form-control-sm"></td>
+                    <td><input type="time" name="close_{{ oh.day_of_week }}" value="{{ oh.close_time|time:'H:i' }}" class="form-control form-control-sm"></td>
+                    <td class="text-center">
+                      <input type="checkbox" name="closed_{{ oh.day_of_week }}" class="form-check-input" {% if oh.is_closed %}checked{% endif %}>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn btn-dark mt-2">Guardar horarios</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

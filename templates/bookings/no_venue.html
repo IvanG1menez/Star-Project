@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}Complejo sin configurar{% endblock %}
+
+{% block content %}
+<div class="alert alert-warning mt-4">
+  <h4 class="alert-heading">Todavía no hay complejos cargados</h4>
+  <p class="mb-0">Ejecutá <code>python manage.py seed_demo</code> o ingresá a <code>/django-admin/</code> para configurar tu complejo y canchas.</p>
+</div>
+{% endblock %}

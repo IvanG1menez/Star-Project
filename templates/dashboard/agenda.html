@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Agenda Diaria — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Agenda Diaria</h1>
+    <div class="text-muted small">Cargá turnos presenciales o gestioná las reservas online en tiempo real.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'dashboard:blocks_list' %}" class="btn btn-outline-warning btn-sm">
+      <i class="bi bi-slash-circle me-1"></i>Bloquear cancha
+    </a>
+    <a href="{% url 'dashboard:bookings_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-search me-1"></i>Buscar reserva
+    </a>
+  </div>
+</div>
+
+<!-- Resumen rápido del día -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body py-3">
+        <div class="small text-muted">Turnos activos ({{ selected_date|date:"d/m" }})</div>
+        <div class="h4 fw-bold mb-0">{{ day_summary.total_active }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body py-3">
+        <div class="small text-muted">Completados</div>
+        <div class="h4 fw-bold text-success mb-0">{{ day_summary.completed }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body py-3">
+        <div class="small text-muted">Cancelados</div>
+        <div class="h4 fw-bold text-danger mb-0">{{ day_summary.cancelled }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm rounded-3">
+      <div class="card-body py-3">
+        <div class="small text-muted">Facturación estimada</div>
+        <div class="h4 fw-bold text-dark mb-0">{{ venue.currency_symbol }}{{ day_summary.estimated_revenue|floatformat:0 }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtros de fecha y deporte -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body p-3">
+    <div class="row align-items-center g-3">
+      <div class="col-md-6">
+        <div class="btn-group" role="group">
+          {% for s in sports %}
+            <a href="?sport={{ s.slug }}&date={{ selected_date|date:'Y-m-d' }}"
+               class="btn {% if selected_sport and s.id == selected_sport.id %}btn-brand{% else %}btn-outline-secondary{% endif %}">
+              {{ s.name }} <span class="small opacity-75">({{ s.slot_duration_minutes }}')</span>
+            </a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-md-6 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+        <a href="?sport={{ selected_sport.slug }}&date={{ prev_date|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-chevron-left"></i>
+        </a>
+        <form method="get" class="d-flex gap-2">
+          <input type="hidden" name="sport" value="{{ selected_sport.slug }}">
+          <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control form-control-sm" onchange="this.form.submit()">
+        </form>
+        <a href="?sport={{ selected_sport.slug }}&date={{ next_date|date:'Y-m-d' }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-chevron-right"></i>
+        </a>
+        {% if selected_date != today %}
+          <a href="?sport={{ selected_sport.slug }}&date={{ today|date:'Y-m-d' }}" class="btn btn-dark btn-sm">Hoy</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Grilla de turnos -->
+{% if not selected_sport %}
+  <div class="alert alert-info">No hay deportes activos configurados.</div>
+{% elif grid.is_closed %}
+  <div class="alert alert-warning">El complejo está configurado como cerrado este día.</div>
+{% elif not grid.courts %}
+  <div class="alert alert-info">No hay canchas activas para {{ selected_sport.name }}.</div>
+{% else %}
+  <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle mb-0 agenda-table">
+        <thead>
+          <tr>
+            <th style="width: 120px;">Horario</th>
+            {% for court in grid.courts %}
+              <th class="text-center">
+                {{ court.name }}
+                <div class="small fw-normal text-muted">{{ venue.currency_symbol }}{{ court.price|floatformat:0 }}</div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in grid.rows %}
+            <tr>
+              <td class="fw-semibold text-nowrap bg-light">
+                {{ row.start_time|time:"H:i" }} - {{ row.end_time|time:"H:i" }}
+              </td>
+              {% for cell in row.cells %}
+                <td class="agenda-cell p-2">
+                  {% if cell.status == "BOOKED" %}
+                    <div class="p-2 rounded-3 {% if cell.booking.status == 'COMPLETED' %}bg-primary-subtle border border-primary-subtle{% else %}bg-success-subtle border border-success-subtle{% endif %}">
+                      <div class="d-flex justify-content-between align-items-start gap-1">
+                        <strong class="small text-truncate">{{ cell.booking.customer_name }}</strong>
+                        <span class="badge {% if cell.booking.status == 'COMPLETED' %}text-bg-primary{% else %}text-bg-success{% endif %}">
+                          {{ cell.booking.code }}
+                        </span>
+                      </div>
+                      <div class="small text-muted">{{ cell.booking.customer_phone }}</div>
+                      <div class="d-flex justify-content-between align-items-center mt-2">
+                        <span class="badge text-bg-light border small">{{ cell.booking.get_source_display }}</span>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-dark py-0 px-2"
+                                data-bs-toggle="modal"
+                                data-bs-target="#bookingDetailModal"
+                                data-booking-id="{{ cell.booking.id }}"
+                                data-booking-code="{{ cell.booking.code }}"
+                                data-booking-customer="{{ cell.booking.customer_name }}"
+                                data-booking-phone="{{ cell.booking.customer_phone }}"
+                                data-booking-email="{{ cell.booking.customer_email }}"
+                                data-booking-court="{{ cell.court.name }}"
+                                data-booking-slot="{{ row.start_time|time:'H:i' }} - {{ row.end_time|time:'H:i' }}"
+                                data-booking-status="{{ cell.booking.get_status_display }}"
+                                data-booking-notes="{{ cell.booking.notes }}"
+                                data-booking-url="{% url 'bookings:detail' cell.booking.cancel_token %}"
+                                data-status-url="{% url 'dashboard:change_status' cell.booking.id %}">
+                          Gestionar
+                        </button>
+                      </div>
+                    </div>
+                  {% elif cell.status == "BLOCKED" %}
+                    <div class="p-2 rounded-3 bg-warning-subtle border border-warning-subtle small">
+                      <div class="fw-semibold"><i class="bi bi-slash-circle me-1"></i>Bloqueada</div>
+                      <div class="text-muted">{{ cell.block.reason }}</div>
+                    </div>
+                  {% else %}
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm w-100 border-dashed"
+                            data-bs-toggle="modal"
+                            data-bs-target="#newBookingModal"
+                            data-court-id="{{ cell.court.id }}"
+                            data-court-name="{{ cell.court.name }}"
+                            data-date="{{ selected_date|date:'Y-m-d' }}"
+                            data-time="{{ row.start_time|time:'H:i' }}"
+                            data-slot-label="{{ selected_date|date:'d/m/Y' }} · {{ row.start_time|time:'H:i' }} - {{ row.end_time|time:'H:i' }}">
+                      <i class="bi bi-plus-lg me-1"></i>Libre
+                    </button>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Modal: Cargar Reserva Manual -->
+<div class="modal fade" id="newBookingModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{% url 'dashboard:create_staff_booking' %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="court_id" id="modalCourtId">
+      <input type="hidden" name="date" id="modalDate">
+      <input type="hidden" name="start_time" id="modalStartTime">
+
+      <div class="modal-header">
+        <h5 class="modal-title">Cargar turno manual</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-light border py-2 mb-3 small">
+          <strong id="modalCourtLabel"></strong><br>
+          <span id="modalSlotLabel" class="text-muted"></span>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Nombre del cliente *</label>
+          {{ staff_booking_form.customer_name }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">WhatsApp / Teléfono *</label>
+          {{ staff_booking_form.customer_phone }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email (opcional)</label>
+          {{ staff_booking_form.customer_email }}
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Origen</label>
+          {{ staff_booking_form.source }}
+        </div>
+        <div class="mb-0">
+          <label class="form-label">Observaciones</label>
+          {{ staff_booking_form.notes }}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-brand">Confirmar reserva</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Gestionar Reserva Existente -->
+<div class="modal fade" id="bookingDetailModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Reserva <span id="detailCode" class="badge text-bg-dark"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <dl class="row mb-3 small">
+          <dt class="col-4 text-muted">Cancha</dt><dd class="col-8 fw-semibold" id="detailCourt"></dd>
+          <dt class="col-4 text-muted">Horario</dt><dd class="col-8" id="detailSlot"></dd>
+          <dt class="col-4 text-muted">Cliente</dt><dd class="col-8 fw-semibold" id="detailCustomer"></dd>
+          <dt class="col-4 text-muted">WhatsApp</dt><dd class="col-8" id="detailPhone"></dd>
+          <dt class="col-4 text-muted">Email</dt><dd class="col-8" id="detailEmail"></dd>
+          <dt class="col-4 text-muted">Estado actual</dt><dd class="col-8" id="detailStatus"></dd>
+          <dt class="col-4 text-muted">Notas</dt><dd class="col-8" id="detailNotes"></dd>
+        </dl>
+
+        <div class="border-top pt-3">
+          <div class="small fw-semibold text-muted mb-2">Cambiar estado:</div>
+          <div class="d-flex flex-wrap gap-2">
+            <form method="post" id="formStatusCompleted" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="COMPLETED">
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-check2-all me-1"></i>Asistió (Completada)
+              </button>
+            </form>
+            <form method="post" id="formStatusNoShow" class="d-inline">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="NO_SHOW">
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-outline-warning btn-sm">
+                <i class="bi bi-person-x me-1"></i>No se presentó
+              </button>
+            </form>
+            <form method="post" id="formStatusCancel" class="d-inline"
+                  onsubmit="return confirm('¿Cancelar esta reserva y liberar el horario?');">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="CANCELLED">
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash me-1"></i>Cancelar turno
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer justify-content-between">
+        <a href="#" id="detailReceiptLink" target="_blank" class="btn btn-link btn-sm ps-0">
+          <i class="bi bi-receipt me-1"></i>Ver comprobante público
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const newModal = document.getElementById('newBookingModal');
+  if (newModal) {
+    newModal.addEventListener('show.bs.modal', (event) => {
+      const btn = event.relatedTarget;
+      document.getElementById('modalCourtId').value = btn.dataset.courtId;
+      document.getElementById('modalDate').value = btn.dataset.date;
+      document.getElementById('modalStartTime').value = btn.dataset.time;
+      document.getElementById('modalCourtLabel').textContent = btn.dataset.courtName;
+      document.getElementById('modalSlotLabel').textContent = btn.dataset.slotLabel;
+    });
+  }
+
+  const detailModal = document.getElementById('bookingDetailModal');
+  if (detailModal) {
+    detailModal.addEventListener('show.bs.modal', (event) => {
+      const btn = event.relatedTarget;
+      document.getElementById('detailCode').textContent = btn.dataset.bookingCode;
+      document.getElementById('detailCourt').textContent = btn.dataset.bookingCourt;
+      document.getElementById('detailSlot').textContent = btn.dataset.bookingSlot;
+      document.getElementById('detailCustomer').textContent = btn.dataset.bookingCustomer;
+      document.getElementById('detailPhone').textContent = btn.dataset.bookingPhone;
+      document.getElementById('detailEmail').textContent = btn.dataset.bookingEmail || '—';
+      document.getElementById('detailStatus').textContent = btn.dataset.bookingStatus;
+      document.getElementById('detailNotes').textContent = btn.dataset.bookingNotes || '—';
+      document.getElementById('detailReceiptLink').href = btn.dataset.bookingUrl;
+
+      const actionUrl = btn.dataset.statusUrl;
+      document.getElementById('formStatusCompleted').action = actionUrl;
+      document.getElementById('formStatusNoShow').action = actionUrl;
+      document.getElementById('formStatusCancel').action = actionUrl;
+    });
+  }
+</script>
+{% endblock %}

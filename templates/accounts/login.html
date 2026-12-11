@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso Personal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5 col-lg-4">
+    <div class="card shadow-sm border-0 mt-4">
+      <div class="card-body p-4">
+        <div class="text-center mb-4">
+          <i class="bi bi-shield-lock fs-1 text-success"></i>
+          <h1 class="h4 mt-2 mb-1">Acceso al Panel</h1>
+          <p class="text-muted small mb-0">Para Operadores y Administradores del complejo</p>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          {% if form.errors %}
+            <div class="alert alert-danger py-2 small">
+              Usuario o contraseña incorrectos.
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="id_username" class="form-label">Usuario</label>
+            <input type="text" name="username" id="id_username" class="form-control" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label for="id_password" class="form-label">Contraseña</label>
+            <input type="password" name="password" id="id_password" class="form-control" required>
+          </div>
+
+          <button type="submit" class="btn btn-brand w-100">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Ingresar
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top small text-muted">
+          <div class="fw-semibold mb-1">Usuarios de demostración:</div>
+          <div>• Administrador: <code>admin</code> / <code>admin123</code></div>
+          <div>• Operador: <code>operador</code> / <code>operador123</code></div>
+          <div>• Soporte: <code>soporte</code> / <code>soporte123</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Comprobante {{ booking.code }} — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4 p-md-5">
+        <div class="text-center mb-4">
+          {% if booking.status == "CONFIRMED" %}
+            <i class="bi bi-check-circle-fill text-success display-4"></i>
+            <h1 class="h3 fw-bold mt-2 mb-1">¡Reserva Confirmada!</h1>
+          {% elif booking.status == "CANCELLED" %}
+            <i class="bi bi-x-circle-fill text-danger display-4"></i>
+            <h1 class="h3 fw-bold mt-2 mb-1">Reserva Cancelada</h1>
+          {% else %}
+            <i class="bi bi-calendar-check text-primary display-4"></i>
+            <h1 class="h3 fw-bold mt-2 mb-1">{{ booking.get_status_display }}</h1>
+          {% endif %}
+          <div class="mt-2">
+            <span class="badge text-bg-dark fs-6 px-3 py-2">Código: {{ booking.code }}</span>
+          </div>
+        </div>
+
+        <ul class="list-group list-group-flush mb-4">
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Complejo</span>
+            <strong>{{ venue.name }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Deporte / Cancha</span>
+            <strong>{{ booking.court.sport.name }} · {{ booking.court.name }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Fecha</span>
+            <strong>{{ booking.date|date:"l d/m/Y" }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Horario</span>
+            <strong>{{ booking.start_time|time:"H:i" }} a {{ booking.end_time|time:"H:i" }} hs</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">A nombre de</span>
+            <strong>{{ booking.customer_name }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">WhatsApp</span>
+            <strong>{{ booking.customer_phone }}</strong>
+          </li>
+          <li class="list-group-item px-0 d-flex justify-content-between">
+            <span class="text-muted">Valor a abonar en local</span>
+            <strong class="text-success">{{ venue.currency_symbol }}{{ booking.price_snapshot|floatformat:0 }}</strong>
+          </li>
+        </ul>
+
+        {% if booking.status == "CONFIRMED" %}
+          <div class="alert alert-light border small mb-4">
+            <i class="bi bi-whatsapp text-success me-1"></i>
+            Enviamos la confirmación a tu WhatsApp{% if booking.customer_email %} y el comprobante a <strong>{{ booking.customer_email }}</strong>{% endif %}. Guardá este link por si necesitás cancelar tu turno.
+          </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+          <a href="{% url 'bookings:home' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-plus-circle me-1"></i>Hacer otra reserva
+          </a>
+
+          {% if can_cancel %}
+            <form method="post" action="{% url 'bookings:cancel' booking.cancel_token %}"
+                  onsubmit="return confirm('¿Seguro que querés cancelar tu reserva {{ booking.code }}? El horario se liberará inmediatamente.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i>Cancelar turno
+              </button>
+            </form>
+          {% elif booking.status == "CONFIRMED" %}
+            <span class="small text-muted">{{ cancel_reason }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

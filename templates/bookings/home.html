@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ venue.name }} — Reservar Cancha{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-4 shadow-sm p-4 p-md-5 mb-4 border">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <span class="badge rounded-pill text-bg-success mb-2">
+        <i class="bi bi-lightning-charge-fill me-1"></i>Reserva online · Confirmación inmediata
+      </span>
+      <h1 class="display-6 fw-bold mb-2">{{ venue.name }}</h1>
+      <p class="text-muted mb-0">
+        {% if venue.address %}
+          <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ venue.address }}
+        {% endif %}
+        {% if today_hours %}
+          <span class="ms-md-3 d-block d-md-inline mt-1 mt-md-0">
+            <i class="bi bi-clock me-1"></i>
+            {% if today_hours.is_closed %}
+              Hoy cerrado
+            {% else %}
+              Hoy abierto de {{ today_hours.open_time|time:"H:i" }} a {{ today_hours.close_time|time:"H:i" }} hs
+            {% endif %}
+          </span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="col-lg-4 text-lg-end">
+      <div class="small text-muted">Paso 1 de 3</div>
+      <div class="fw-semibold">Elegí tu deporte sin crear cuenta</div>
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 fw-bold mb-3">¿Qué querés jugar?</h2>
+
+<div class="row g-4">
+  {% for sport in sports %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card h-100 rounded-4 sport-card">
+        <div class="card-body p-4 d-flex flex-column">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div class="rounded-3 bg-success-subtle text-success p-3">
+              <i class="bi {{ sport.icon|default:'bi-trophy' }} fs-3"></i>
+            </div>
+            <span class="badge text-bg-light border">
+              <i class="bi bi-stopwatch me-1"></i>{{ sport.slot_duration_minutes }} min
+            </span>
+          </div>
+          <h3 class="h4 fw-bold mb-2">{{ sport.name }}</h3>
+          <p class="text-muted small flex-grow-1">
+            {{ sport.description|default:"Consultá disponibilidad en tiempo real y reservá tu cancha." }}
+          </p>
+          <div class="d-flex justify-content-between align-items-center text-muted small mb-3 pt-2 border-top">
+            <span><i class="bi bi-grid-fill me-1"></i>{{ sport.active_courts_count }} cancha{{ sport.active_courts_count|pluralize:"s" }}</span>
+            {% if sport.min_price %}
+              <span class="fw-semibold text-dark">Desde {{ venue.currency_symbol }}{{ sport.min_price|floatformat:0 }}</span>
+            {% endif %}
+          </div>
+          <a href="{% url 'bookings:sport_schedule' sport.slug %}" class="btn btn-brand w-100">
+            Ver horarios disponibles <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">No hay deportes habilitados por el momento.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

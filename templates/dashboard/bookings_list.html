@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Listado de Reservas — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Reservas</h1>
+  <a href="{% url 'dashboard:agenda' %}" class="btn btn-brand btn-sm">
+    <i class="bi bi-grid-3x3-gap me-1"></i>Volver a la agenda
+  </a>
+</div>
+
+<form method="get" class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small text-muted mb-1">Buscar por código, nombre o WhatsApp</label>
+      <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Ej: RES-..., Martín, 115555...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Estado</label>
+      <select name="status" class="form-select">
+        <option value="">Todos</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Fecha</label>
+      <input type="date" name="date" value="{{ date_filter }}" class="form-control">
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-dark flex-grow-1">Filtrar</button>
+      <a href="{% url 'dashboard:bookings_list' %}" class="btn btn-outline-secondary">Limpiar</a>
+    </div>
+  </div>
+</form>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Código</th>
+          <th>Fecha y Horario</th>
+          <th>Cancha</th>
+          <th>Cliente</th>
+          <th>Origen</th>
+          <th>Estado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+          <tr>
+            <td><code>{{ b.code }}</code></td>
+            <td class="text-nowrap">
+              <strong>{{ b.date|date:"d/m/Y" }}</strong><br>
+              <span class="small text-muted">{{ b.start_time|time:"H:i" }} - {{ b.end_time|time:"H:i" }}</span>
+            </td>
+            <td>
+              {{ b.court.name }}<br>
+              <span class="small text-muted">{{ b.court.sport.name }}</span>
+            </td>
+            <td>
+              <strong>{{ b.customer_name }}</strong><br>
+              <span class="small text-muted">{{ b.customer_phone }}</span>
+            </td>
+            <td><span class="badge text-bg-light border">{{ b.get_source_display }}</span></td>
+            <td>
+              <span class="badge {% if b.status == 'CONFIRMED' %}text-bg-success{% elif b.status == 'COMPLETED' %}text-bg-primary{% elif b.status == 'CANCELLED' %}text-bg-danger{% else %}text-bg-warning{% endif %}">
+                {{ b.get_status_display }}
+              </span>
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'bookings:detail' b.cancel_token %}" target="_blank" class="btn btn-outline-secondary btn-sm" title="Ver comprobante">
+                <i class="bi bi-receipt"></i>
+              </a>
+              {% if b.status == 'CONFIRMED' %}
+                <form method="post" action="{% url 'dashboard:change_status' b.id %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="COMPLETED">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="btn btn-outline-primary btn-sm" title="Marcar asistió">
+                    <i class="bi bi-check2-all"></i>
+                  </button>
+                </form>
+                <form method="post" action="{% url 'dashboard:change_status' b.id %}" class="d-inline"
+                      onsubmit="return confirm('¿Cancelar reserva {{ b.code }}?');">
+                  {% csrf_token %}
+                  <input type="hidden" name="status" value="CANCELLED">
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm" title="Cancelar">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No se encontraron reservas con esos filtros.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

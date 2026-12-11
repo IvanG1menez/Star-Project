@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Bloqueos de Canchas — {{ venue.name }}{% endblock %}
+{% block brand_name %}{{ venue.name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Bloqueos de Canchas</h1>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Nuevo bloqueo</h2>
+        <form method="post">
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label fw-semibold small">{{ field.label }}</label>
+              {{ field }}
+              {% if field.errors %}<div class="text-danger small">{{ field.errors.0 }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-warning w-100 fw-semibold">
+            <i class="bi bi-slash-circle me-1"></i>Registrar bloqueo
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Cancha</th>
+              <th>Fecha</th>
+              <th>Franja</th>
+              <th>Motivo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for bl in blocks %}
+              <tr>
+                <td><strong>{{ bl.court.name }}</strong><br><span class="small text-muted">{{ bl.court.sport.name }}</span></td>
+                <td>{{ bl.date|date:"d/m/Y" }}</td>
+                <td>{{ bl.start_time|time:"H:i" }} - {{ bl.end_time|time:"H:i" }}</td>
+                <td>{{ bl.reason }}</td>
+                <td class="text-end">
+                  <form method="post" action="{% url 'dashboard:delete_block' bl.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Quitar</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No hay bloqueos registrados.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
